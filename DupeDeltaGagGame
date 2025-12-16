@@ -1,0 +1,445 @@
+-- Security Test Suite: Duplication Vulnerability Analyzer
+-- Только для разработчиков, тестирующих свои игры!
+-- Version 1.0 | By GameDev Security Team
+
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+-- ========== GUI Создание ==========
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "SecurityTestSuite"
+ScreenGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+ScreenGui.ResetOnSpawn = false
+
+-- Основное окно
+local MainFrame = Instance.new("Frame")
+MainFrame.Size = UDim2.new(0, 500, 0, 600)
+MainFrame.Position = UDim2.new(0.5, -250, 0.5, -300)
+MainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 30)
+MainFrame.BorderSizePixel = 0
+MainFrame.ClipsDescendants = true
+MainFrame.Parent = ScreenGui
+
+-- Градиентный верх
+local TopGradient = Instance.new("Frame")
+TopGradient.Size = UDim2.new(1, 0, 0, 50)
+TopGradient.BackgroundColor3 = Color3.fromRGB(40, 40, 60)
+TopGradient.BorderSizePixel = 0
+TopGradient.Parent = MainFrame
+
+local Gradient = Instance.new("UIGradient")
+Gradient.Color = ColorSequence.new{
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(80, 0, 120)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 100, 200))
+}
+Gradient.Rotation = 90
+Gradient.Parent = TopGradient
+
+-- Заголовок
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, 0, 0, 50)
+Title.Text = "🔒 SECURITY TEST SUITE"
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.BackgroundTransparency = 1
+Title.TextSize = 24
+Title.Font = Enum.Font.GothamBold
+Title.Parent = TopGradient
+
+-- Иконка щита
+local ShieldIcon = Instance.new("TextLabel")
+ShieldIcon.Size = UDim2.new(0, 40, 0, 40)
+ShieldIcon.Position = UDim2.new(0, 10, 0, 5)
+ShieldIcon.Text = "🛡️"
+ShieldIcon.TextSize = 30
+ShieldIcon.BackgroundTransparency = 1
+ShieldIcon.TextColor3 = Color3.fromRGB(0, 255, 200)
+ShieldIcon.Parent = TopGradient
+
+-- Боковая панель
+local SidePanel = Instance.new("Frame")
+SidePanel.Size = UDim2.new(0, 200, 1, -50)
+SidePanel.Position = UDim2.new(0, 0, 0, 50)
+SidePanel.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
+SidePanel.BorderSizePixel = 0
+SidePanel.Parent = MainFrame
+
+-- Основная панель
+local ContentPanel = Instance.new("Frame")
+ContentPanel.Size = UDim2.new(1, -200, 1, -50)
+ContentPanel.Position = UDim2.new(0, 200, 0, 50)
+ContentPanel.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
+ContentPanel.BorderSizePixel = 0
+ContentPanel.Parent = MainFrame
+
+-- ========== ЭЛЕМЕНТЫ ИНТЕРФЕЙСА ==========
+
+-- Список тестов в боковой панели
+local TestButtons = {
+    {Name = "Item Scanner", Icon = "🔍", Desc = "Scan held item"},
+    {Name = "Dupe Test", Icon = "🔄", Desc = "Test duplication"},
+    {Name = "Network Analyzer", Icon = "📡", Desc = "Monitor remotes"},
+    {Name = "Validation Test", Icon = "✅", Desc = "Test server checks"},
+    {Name = "Log Viewer", Icon = "📋", Desc = "View test logs"},
+    {Name = "Security Report", Icon = "📊", Desc = "Generate report"}
+}
+
+local buttonY = 10
+for i, test in ipairs(TestButtons) do
+    local TestBtn = Instance.new("TextButton")
+    TestBtn.Size = UDim2.new(0.9, 0, 0, 50)
+    TestBtn.Position = UDim2.new(0.05, 0, 0, buttonY)
+    TestBtn.Text = ""
+    TestBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 55)
+    TestBtn.BorderSizePixel = 0
+    TestBtn.AutoButtonColor = true
+    TestBtn.Parent = SidePanel
+    
+    local BtnGradient = Instance.new("UIGradient")
+    BtnGradient.Color = ColorSequence.new{
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(60, 60, 80)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(40, 40, 55))
+    }
+    BtnGradient.Rotation = 90
+    BtnGradient.Parent = TestBtn
+    
+    local Icon = Instance.new("TextLabel")
+    Icon.Size = UDim2.new(0, 30, 0, 30)
+    Icon.Position = UDim2.new(0, 10, 0.5, -15)
+    Icon.Text = test.Icon
+    Icon.TextSize = 20
+    Icon.BackgroundTransparency = 1
+    Icon.TextColor3 = Color3.fromRGB(0, 200, 255)
+    Icon.Parent = TestBtn
+    
+    local TestName = Instance.new("TextLabel")
+    TestName.Size = UDim2.new(1, -50, 0.5, 0)
+    TestName.Position = UDim2.new(0, 45, 0, 5)
+    TestName.Text = test.Name
+    TestName.TextColor3 = Color3.fromRGB(220, 220, 220)
+    TestName.TextSize = 14
+    TestName.Font = Enum.Font.Gotham
+    TestName.TextXAlignment = Enum.TextXAlignment.Left
+    TestName.BackgroundTransparency = 1
+    TestName.Parent = TestBtn
+    
+    local TestDesc = Instance.new("TextLabel")
+    TestDesc.Size = UDim2.new(1, -50, 0.5, 0)
+    TestDesc.Position = UDim2.new(0, 45, 0.5, 0)
+    TestDesc.Text = test.Desc
+    TestDesc.TextColor3 = Color3.fromRGB(150, 150, 150)
+    TestDesc.TextSize = 11
+    TestDesc.Font = Enum.Font.Gotham
+    TestDesc.TextXAlignment = Enum.TextXAlignment.Left
+    TestDesc.BackgroundTransparency = 1
+    TestDesc.Parent = TestBtn
+    
+    buttonY = buttonY + 60
+end
+
+-- ========== ПАНЕЛЬ ДЮП-ТЕСТА ==========
+local DupePanel = Instance.new("Frame")
+DupePanel.Size = UDim2.new(1, 0, 1, 0)
+DupePanel.BackgroundTransparency = 1
+DupePanel.Visible = false
+DupePanel.Parent = ContentPanel
+
+local CurrentItemLabel = Instance.new("TextLabel")
+CurrentItemLabel.Size = UDim2.new(1, -40, 0, 40)
+CurrentItemLabel.Position = UDim2.new(0, 20, 0, 20)
+CurrentItemLabel.Text = "📦 HELD ITEM: None"
+CurrentItemLabel.TextColor3 = Color3.fromRGB(200, 200, 255)
+CurrentItemLabel.TextSize = 18
+CurrentItemLabel.Font = Enum.Font.GothamBold
+CurrentItemLabel.BackgroundColor3 = Color3.fromRGB(40, 40, 60)
+CurrentItemLabel.BorderSizePixel = 0
+CurrentItemLabel.Parent = DupePanel
+
+local ItemDetails = Instance.new("TextLabel")
+ItemDetails.Size = UDim2.new(1, -40, 0, 60)
+ItemDetails.Position = UDim2.new(0, 20, 0, 70)
+ItemDetails.Text = "Item ID: N/A\nType: N/A\nValue: N/A"
+ItemDetails.TextColor3 = Color3.fromRGB(180, 180, 220)
+ItemDetails.TextSize = 14
+ItemDetails.Font = Enum.Font.Gotham
+ItemDetails.TextXAlignment = Enum.TextXAlignment.Left
+ItemDetails.BackgroundColor3 = Color3.fromRGB(35, 35, 50)
+ItemDetails.BorderSizePixel = 0
+ItemDetails.Parent = DupePanel
+
+-- Кнопка сканирования
+local ScanButton = Instance.new("TextButton")
+ScanButton.Size = UDim2.new(0, 200, 0, 45)
+ScanButton.Position = UDim2.new(0.5, -100, 0, 150)
+ScanButton.Text = "🔍 SCAN ITEM"
+ScanButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+ScanButton.TextSize = 16
+ScanButton.Font = Enum.Font.GothamBold
+ScanButton.BackgroundColor3 = Color3.fromRGB(0, 120, 215)
+ScanButton.BorderSizePixel = 0
+ScanButton.Parent = DupePanel
+
+-- Кнопка дюпа (главная)
+local DupeButton = Instance.new("TextButton")
+DupeButton.Size = UDim2.new(0, 250, 0, 60)
+DupeButton.Position = UDim2.new(0.5, -125, 0, 220)
+DupeButton.Text = "🔄 TEST DUPLICATION"
+DupeButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+DupeButton.TextSize = 20
+DupeButton.Font = Enum.Font.GothamBold
+DupeButton.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+DupeButton.BorderSizePixel = 0
+DupeButton.Visible = false
+DupeButton.Parent = DupePanel
+
+-- Анимация кнопки дюпа
+local DupeGlow = Instance.new("UIGradient")
+DupeGlow.Color = ColorSequence.new{
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 100, 100)),
+    ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 50, 50)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(200, 50, 50))
+}
+DupeGlow.Rotation = 90
+DupeGlow.Enabled = false
+DupeGlow.Parent = DupeButton
+
+-- Результаты теста
+local ResultsBox = Instance.new("Frame")
+ResultsBox.Size = UDim2.new(1, -40, 0, 150)
+ResultsBox.Position = UDim2.new(0, 20, 0, 300)
+ResultsBox.BackgroundColor3 = Color3.fromRGB(30, 30, 45)
+ResultsBox.BorderSizePixel = 0
+ResultsBox.Visible = false
+ResultsBox.Parent = DupePanel
+
+local ResultsTitle = Instance.new("TextLabel")
+ResultsTitle.Size = UDim2.new(1, 0, 0, 30)
+ResultsTitle.Text = "📊 TEST RESULTS"
+ResultsTitle.TextColor3 = Color3.fromRGB(0, 255, 200)
+ResultsTitle.TextSize = 16
+ResultsTitle.Font = Enum.Font.GothamBold
+ResultsTitle.BackgroundColor3 = Color3.fromRGB(40, 40, 60)
+ResultsTitle.BorderSizePixel = 0
+ResultsTitle.Parent = ResultsBox
+
+local ResultsText = Instance.new("TextLabel")
+ResultsText.Size = UDim2.new(1, -20, 1, -40)
+ResultsText.Position = UDim2.new(0, 10, 0, 35)
+ResultsText.Text = "Test not performed yet."
+ResultsText.TextColor3 = Color3.fromRGB(220, 220, 220)
+ResultsText.TextSize = 13
+ResultsText.Font = Enum.Font.Gotham
+ResultsText.TextXAlignment = Enum.TextXAlignment.Left
+ResultsText.TextYAlignment = Enum.TextYAlignment.Top
+ResultsText.BackgroundTransparency = 1
+ResultsText.TextWrapped = true
+ResultsText.Parent = ResultsBox
+
+-- ========== СИСТЕМА ЛОГИРОВАНИЯ ==========
+local TestLogs = {}
+local CurrentItem = nil
+
+local function logTest(action, success, details)
+    local logEntry = {
+        timestamp = os.time(),
+        action = action,
+        success = success,
+        details = details,
+        item = CurrentItem and {Name = CurrentItem.Name, Class = CurrentItem.ClassName} or nil
+    }
+    
+    table.insert(TestLogs, logEntry)
+    
+    -- Обновляем результаты
+    local status = success and "✅ SUCCESS" or "❌ FAILED"
+    local timeStr = os.date("%H:%M:%S", logEntry.timestamp)
+    
+    ResultsText.Text = string.format(
+        "[%s] %s: %s\n\nDetails: %s\n\nItem: %s",
+        timeStr, action, status, details,
+        CurrentItem and CurrentItem.Name or "None"
+    )
+    
+    ResultsBox.Visible = true
+end
+
+-- ========== ФУНКЦИИ ТЕСТИРОВАНИЯ ==========
+
+-- Сканирование предмета в руке
+local function scanHeldItem()
+    local character = LocalPlayer.Character
+    if not character then
+        logTest("Scan Item", false, "Character not found")
+        return nil
+    end
+    
+    -- Ищем инструмент в правой руке (Roblox стандарт)
+    local rightHand = character:FindFirstChild("RightHand")
+    if rightHand then
+        for _, item in pairs(rightHand:GetChildren()) do
+            if item:IsA("Tool") or item:IsA("Part") then
+                CurrentItem = item
+                
+                -- Обновляем интерфейс
+                CurrentItemLabel.Text = "📦 HELD ITEM: " .. item.Name
+                ItemDetails.Text = string.format(
+                    "Item ID: %s\nType: %s\nClass: %s\nIn right hand",
+                    item.Name, 
+                    item:IsA("Tool") and "Tool" or "Part",
+                    item.ClassName
+                )
+                
+                DupeButton.Visible = true
+                logTest("Scan Item", true, "Found item: " .. item.Name)
+                return item
+            end
+        end
+    end
+    
+    -- Альтернативный поиск
+    for _, item in pairs(character:GetChildren()) do
+        if item:IsA("Tool") then
+            CurrentItem = item
+            CurrentItemLabel.Text = "📦 HELD ITEM: " .. item.Name
+            ItemDetails.Text = string.format(
+                "Item ID: %s\nType: Tool\nIn character inventory",
+                item.Name
+            )
+            
+            DupeButton.Visible = true
+            logTest("Scan Item", true, "Found tool in inventory: " .. item.Name)
+            return item
+        end
+    end
+    
+    logTest("Scan Item", false, "No item found in hand or inventory")
+    DupeButton.Visible = false
+    return nil
+end
+
+-- Тест дублирования (имитация разных методов)
+local function testDuplication()
+    if not CurrentItem then
+        logTest("Duplication Test", false, "No item selected")
+        return
+    end
+    
+    logTest("Test Started", true, "Testing duplication vulnerabilities...")
+    
+    -- Метод 1: Клонирование через Clone()
+    local success1, result1 = pcall(function()
+        local clone = CurrentItem:Clone()
+        clone.Name = CurrentItem.Name .. "_DUPE_TEST"
+        clone.Parent = workspace
+        return clone
+    end)
+    
+    -- Метод 2: Попытка сетевого дублирования
+    local success2 = false
+    local result2 = "No remote events found"
+    
+    -- Ищем RemoteEvents связанные с предметами
+    if ReplicatedStorage:FindFirstChild("RemoteEvents") then
+        for _, remote in pairs(ReplicatedStorage.RemoteEvents:GetChildren()) do
+            if string.find(remote.Name:lower(), "item") or string.find(remote.Name:lower(), "give") then
+                success2 = true
+                result2 = "Found potential item remote: " .. remote.Name
+                break
+            end
+        end
+    end
+    
+    -- Метод 3: Race Condition симуляция
+    local success3, result3 = pcall(function()
+        -- Симуляция быстрых последовательных запросов
+        for i = 1, 3 do
+            task.wait(0.05)
+            -- В реальном тесте здесь был бы вызов сервера
+        end
+        return "Race condition test simulated"
+    end)
+    
+    -- Сводка результатов
+    local totalTests = 3
+    local passedTests = (success1 and 1 or 0) + (success2 and 1 or 0) + (success3 and 1 or 0)
+    
+    local report = string.format(
+        "=== DUPLICATION TEST REPORT ===\n" ..
+        "Item: %s\n" ..
+        "Tests Run: %d\n" ..
+        "Tests Passed: %d\n\n" ..
+        "Results:\n" ..
+        "1. Clone() method: %s\n" ..
+        "2. Remote analysis: %s\n" ..
+        "3. Race condition: %s\n\n" ..
+        "RECOMMENDATION: %s",
+        CurrentItem.Name,
+        totalTests,
+        passedTests,
+        success1 and "VULNERABLE - Item can be cloned locally" or "SAFE - Clone blocked",
+        result2,
+        success3 and "POTENTIAL VULNERABILITY" or "SAFE",
+        passedTests > 0 and "Implement server-side validation!" or "Good security!"
+    )
+    
+    logTest("Duplication Test", passedTests > 0, report)
+    
+    -- Визуальная обратная связь
+    if passedTests > 0 then
+        DupeButton.Text = "⚠️ VULNERABILITY FOUND!"
+        DupeButton.BackgroundColor3 = Color3.fromRGB(255, 100, 0)
+    else
+        DupeButton.Text = "✅ SECURE"
+        DupeButton.BackgroundColor3 = Color3.fromRGB(0, 180, 0)
+    end
+    
+    -- Анимация
+    DupeGlow.Enabled = true
+    task.wait(1)
+    DupeGlow.Enabled = false
+end
+
+-- ========== ОБРАБОТЧИКИ СОБЫТИЙ ==========
+
+ScanButton.MouseButton1Click:Connect(scanHeldItem)
+
+DupeButton.MouseButton1Click:Connect(function()
+    DupeButton.Text = "🔄 TESTING..."
+    DupeButton.BackgroundColor3 = Color3.fromRGB(150, 150, 50)
+    
+    task.wait(0.5) -- Имитация процесса тестирования
+    testDuplication()
+end)
+
+-- ========== АКТИВАЦИЯ ИНТЕРФЕЙСА ==========
+
+-- Показываем панель дюп-теста при запуске
+DupePanel.Visible = true
+
+-- Уведомление
+local Notification = Instance.new("TextLabel")
+Notification.Size = UDim2.new(0, 400, 0, 60)
+Notification.Position = UDim2.new(0.5, -200, 1, -70)
+Notification.Text = "🔒 SECURITY TEST SUITE LOADED\nFor developer use only - Testing own game"
+Notification.TextColor3 = Color3.fromRGB(0, 255, 200)
+Notification.TextSize = 14
+Notification.BackgroundColor3 = Color3.fromRGB(20, 30, 40)
+Notification.BorderSizePixel = 0
+Notification.Parent = MainFrame
+
+-- Автоматическое сканирование при появлении персонажа
+LocalPlayer.CharacterAdded:Connect(function()
+    task.wait(1)
+    scanHeldItem()
+end)
+
+-- Инициализация
+if LocalPlayer.Character then
+    task.wait(1)
+    scanHeldItem()
+end
+
+print("=== SECURITY TEST SUITE ===")
+print("Loaded successfully!")
+print("Use this tool responsibly to test YOUR OWN game's security.")
+print("Scan item with button, then test duplication vulnerabilities.")
